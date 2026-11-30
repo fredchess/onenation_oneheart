@@ -191,6 +191,15 @@
         margin-top: 1em;
     }
 
+    /* Contenu collé depuis Word : marges/largeurs inline (ex. margin-right: 277pt)
+       qui écrasent la colonne et coupent le texte mot par mot */
+    .rich :is(p, div, span, h1, h2, h3, h4, li) {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        text-indent: 0 !important;
+        max-width: 100%;
+    }
+
     .rich h1, .rich h2, .rich h3, .rich h4 {
         @apply font-display font-extrabold uppercase leading-none text-indigo;
         margin-top: 1.6em;
