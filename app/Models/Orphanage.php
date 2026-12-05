@@ -13,15 +13,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Log;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Searchable\Searchable as SpatieSearchable;
 use Spatie\Searchable\SearchResult;
+use Throwable;
 
 #[ObservedBy(OrphanageObserver::class)]
 class Orphanage extends Model implements HasMedia, SpatieSearchable, Viewable
 {
-    use HasFactory, InteractsWithMedia, InteractsWithViews, \Laravel\Scout\Searchable;
+    use HasFactory, InteractsWithMedia, InteractsWithViews;
+    use \Laravel\Scout\Searchable {
+        searchable as protected scoutSearchable;
+        unsearchable as protected scoutUnsearchable;
+    }
 
     protected $fillable = [
         'name',
@@ -121,6 +127,34 @@ class Orphanage extends Model implements HasMedia, SpatieSearchable, Viewable
     public function searchableAs(): string
     {
         return 'orphanages';
+    }
+
+    /**
+     * Synchronise l'index de recherche sans jamais faire échouer l'enregistrement en base
+     * si Typesense est indisponible ou mal configuré (la recherche bascule sur MySQL).
+     */
+    public function searchable()
+    {
+        try {
+            $this->scoutSearchable();
+        } catch (Throwable $e) {
+            Log::warning('Typesense index sync failed on save.', [
+                'orphanage_id' => $this->getKey(),
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function unsearchable()
+    {
+        try {
+            $this->scoutUnsearchable();
+        } catch (Throwable $e) {
+            Log::warning('Typesense index sync failed on delete.', [
+                'orphanage_id' => $this->getKey(),
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     public function toSearchableArray(): array

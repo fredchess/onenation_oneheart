@@ -7,6 +7,8 @@ services:
       - storage-data:/var/www/storage
     env_file:
       - .env
+    environment:
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?TYPESENSE_API_KEY must be set}
     networks:
       - onoh
       - dokploy-network
@@ -27,6 +29,8 @@ services:
       - storage-data:/var/www/storage
     env_file:
       - .env
+    environment:
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?TYPESENSE_API_KEY must be set}
     networks:
       - onoh
       - dokploy-network
@@ -66,7 +70,9 @@ services:
   typesense:
     image: typesense/typesense:28.0
     restart: unless-stopped
-    command: --data-dir /data --api-key=${TYPESENSE_API_KEY:?TYPESENSE_API_KEY must be set} --enable-cors=false
+    command: --data-dir /data --enable-cors=false
+    environment:
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:?TYPESENSE_API_KEY must be set}
     volumes:
       - typesense-data:/data
     networks:

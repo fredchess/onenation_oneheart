@@ -141,13 +141,21 @@ class VersementResource extends Resource
                 TextInput::make('phone')
                     ->label('Numéro de téléphone (MoMo)')
                     ->required()
-                    ->tel()
+                    ->type('tel')
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(function (?string $state, Set $set): void {
+                        $normalized = MobileMoneyNumber::normalize($state);
+                        if ($normalized !== null && ($detected = MobileMoneyNumber::detectOperator($normalized)) !== null) {
+                            $set('operator', $detected);
+                        }
+                    })
                     ->rules([fn (Get $get) => MobileMoneyNumber::rule(fn () => $get('operator'))])
                     ->helperText('Numéro Mobile Money de l\'orphelinat.'),
 
                 Select::make('operator')
                     ->label('Opérateur')
                     ->options(MobileMoneyNumber::OPERATORS)
+                    ->live()
                     ->required(),
             ]);
     }

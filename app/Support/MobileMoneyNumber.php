@@ -65,6 +65,11 @@ class MobileMoneyNumber
             return 'Numéro Mobile Money invalide : 9 chiffres commençant par 6 (ex. 699 00 99 00).';
         }
 
+        $operator = $operator !== null ? trim($operator) : null;
+        if ($operator === '') {
+            $operator = null;
+        }
+
         if ($operator !== null && ! array_key_exists($operator, self::OPERATORS)) {
             return 'Opérateur Mobile Money inconnu.';
         }

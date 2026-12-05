@@ -27,4 +27,13 @@ class MobileMoneyNumberTest extends TestCase
         // Préfixe inconnu : non bloqué
         $this->assertNull(MobileMoneyNumber::validationError('685000000', 'CM_MOMO'));
     }
+
+    public function test_treats_blank_operator_as_absent_and_accepts_copy_pasted_numbers(): void
+    {
+        $this->assertNull(MobileMoneyNumber::validationError('6 94 25 93 94', ''));
+        $this->assertNull(MobileMoneyNumber::validationError('6 94 25 93 94', '   '));
+        $this->assertNull(MobileMoneyNumber::validationError(" 694\u{00A0}25\u{00A0}93\u{00A0}94 ", 'CM_OM'));
+        $this->assertNull(MobileMoneyNumber::validationError('(+237) 694 25 93 94', 'CM_OM'));
+        $this->assertSame('Opérateur Mobile Money inconnu.', MobileMoneyNumber::validationError('694259394', 'INVALID'));
+    }
 }

@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\DonationController;
-use App\Http\Controllers\TestController;
 
 /*
 |--------------------------------------------------------------------------
@@ -31,8 +30,6 @@ Route::get('/blog/{blog_slug}', [PageController::class, "blog_detail"])->name("p
 
 Route::post('/donation', [DonationController::class, "store"])->name("public.donation");
 Route::post('/donation/callback', [DonationController::class, "callback"])->name('donation.callback');
-
-Route::get('/test', [TestController::class, 'List']);
 
 Route::post("callback/dvXQEdsFNNCcfTYCrvGY", [DonationController::class, 'callback_dvXQEdsFNNCcfTYCrvGY'])->name('callback');
 

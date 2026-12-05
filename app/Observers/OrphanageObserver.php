@@ -15,6 +15,15 @@ class OrphanageObserver
      */
     public function saving(Orphanage $orphanage): void
     {
+        $identityName = trim((string) ($orphanage->data_identity['name'] ?? ''));
+        if ($identityName !== '' && (blank($orphanage->name) || $orphanage->isDirty('data_identity'))) {
+            $orphanage->name = $identityName;
+        }
+
+        if (blank($orphanage->slug) && filled($orphanage->name)) {
+            $orphanage->slug = Str::slug($orphanage->name, language: 'fr');
+        }
+
         $embed = $orphanage->data_address['google_address'] ?? null;
         $embedChanged = $embed !== ($orphanage->getOriginal('data_address')['google_address'] ?? null);
         $typedByHand = $orphanage->isDirty('location') && $orphanage->coordinates();
@@ -33,9 +42,7 @@ class OrphanageObserver
      */
     public function created(Orphanage $orphanage): void
     {
-        $orphanage->update([
-            'slug' => Str::slug($orphanage->name, language: 'fr')
-        ]);
+        //
     }
 
     /**

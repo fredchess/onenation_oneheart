@@ -61,6 +61,7 @@ class OrphanageResource extends Resource
                     ->schema([
                         TextInput::make('data_identity.name')
                             ->label('Nom')
+                            ->required()
                             ->columnSpanFull(),
                         TextInput::make('data_identity.email')
                             ->label('email')
@@ -94,7 +95,7 @@ class OrphanageResource extends Resource
                             ->tabs([
                                 Tab::make('Promoteur')
                                     ->schema([
-                                        Select::make('reponsable_id')
+                                        Select::make('responsable_id')
                                             ->label('Promotteur')
                                             ->relationship('responsable', 'name')
                                             ->createOptionForm([
@@ -107,11 +108,12 @@ class OrphanageResource extends Resource
                                                     ->label('email'),
                                                 Forms\Components\TextInput::make('password')
                                                     ->password()
+                                                    ->required()
                                                     ->label('Mot de passe'),
                                                 TextInput::make('tel')
                                                     ->label('Telephone')
                                                     ->required()
-                                                    ->tel(),
+                                                    ->type('tel'),
                                             ])
                                             ->options(function () {
                                                 return User::query()
@@ -196,23 +198,41 @@ class OrphanageResource extends Resource
                     ->columns(2),
                 Section::make('Informations financières')
                     ->schema([
-                        TextInput::make('bank_number'),
+                        TextInput::make('bank_number')
+                            ->label('Numéro de compte bancaire'),
                         TextInput::make('om_momo')
                             ->label('Numéro Mobile Money (OM / MTN)')
-                            ->tel()
+                            ->type('tel')
+                            ->placeholder('Ex. 699 00 99 00')
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                $normalized = MobileMoneyNumber::normalize($state);
+                                if ($normalized !== null && ($detected = MobileMoneyNumber::detectOperator($normalized)) !== null) {
+                                    $set('payout_operator', $detected);
+                                }
+                            })
+                            ->dehydrateStateUsing(fn (?string $state): ?string => blank($state)
+                                ? null
+                                : (MobileMoneyNumber::normalize($state) ?? trim($state)))
                             ->rules([fn (Get $get) => MobileMoneyNumber::rule(fn () => $get('payout_operator'))])
-                            ->requiredWith('payout_operator'),
+                            ->requiredWith('payout_operator')
+                            ->validationMessages([
+                                'required_with' => 'Le numéro Mobile Money est obligatoire lorsqu\'un opérateur est sélectionné.',
+                            ]),
                         Select::make('payout_operator')
                             ->label('Opérateur Mobile Money')
                             ->options(MobileMoneyNumber::OPERATORS)
-                            ->requiredWith('om_momo'),
+                            ->live()
+                            ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? $state : null)
+                            ->requiredWith('om_momo')
+                            ->validationMessages([
+                                'required_with' => 'Veuillez sélectionner l\'opérateur Mobile Money pour ce numéro.',
+                            ]),
                     ])
                     ->statePath('data_financial_infos')
                     // Numéros de versement : définis uniquement par l'administration
                     ->hidden(!$user->hasRole([UserRoleEnum::ADMIN->value, UserRoleEnum::SUPER_ADMIN->value]))
                     ->collapsible()
-                    ->collapsed()
-                    ->persistCollapsed()
                     ->columns(2),
                 Section::make('Statistiques')
                     ->schema([
@@ -431,7 +451,14 @@ class OrphanageResource extends Resource
                             TextInput::make('phone')
                                 ->label('Numéro Mobile Money')
                                 ->default($record->data_financial_infos['om_momo'] ?? null)
-                                ->tel()
+                                ->type('tel')
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(function (?string $state, Set $set): void {
+                                    $normalized = MobileMoneyNumber::normalize($state);
+                                    if ($normalized !== null && ($detected = MobileMoneyNumber::detectOperator($normalized)) !== null) {
+                                        $set('operator', $detected);
+                                    }
+                                })
                                 ->rules([fn (Get $get) => MobileMoneyNumber::rule(fn () => $get('operator'))])
                                 ->required(),
 
@@ -439,6 +466,7 @@ class OrphanageResource extends Resource
                                 ->label('Opérateur')
                                 ->options(MobileMoneyNumber::OPERATORS)
                                 ->default($record->data_financial_infos['payout_operator'] ?? null)
+                                ->live()
                                 ->required(),
                         ];
                     })
